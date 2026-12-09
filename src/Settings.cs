@@ -72,6 +72,7 @@ namespace Klava
         public bool NoInstallPrompt = false, AutoUpdate = true;
         public Hotkey HkLast = new Hotkey(0x13, 0), HkSel = new Hotkey(0x13, Hotkey.SHIFT), HkToggle = new Hotkey(0x13, Hotkey.CTRL);
         public SortedSet<string> Exceptions = new SortedSet<string>(), Apps = new SortedSet<string>(), MyWords = new SortedSet<string>();
+        public SortedDictionary<string, int> AppLang = new SortedDictionary<string, int>(); // program -> always this layout
         public int CountTotal, countToday;
         public string CountDay = "";
 
@@ -116,6 +117,12 @@ namespace Klava
                         case "word": if (v.Length > 0) s.Exceptions.Add(v); break;
                         case "app": if (v.Length > 0) s.Apps.Add(v); break;
                         case "my": if (v.Length > 0) s.MyWords.Add(v); break;
+                        case "applang":
+                            {
+                                int bar = v.LastIndexOf('|');
+                                if (bar > 0) s.AppLang[v.Substring(0, bar)] = v.Substring(bar + 1) == "ru" ? Lay.RU : Lay.EN;
+                                break;
+                            }
                     }
                 }
             }
@@ -142,6 +149,8 @@ namespace Klava
                 foreach (string w in Exceptions) sb.Append("word=").Append(w).Append("\r\n");
                 foreach (string a in Apps) sb.Append("app=").Append(a).Append("\r\n");
                 foreach (string m in MyWords) sb.Append("my=").Append(m).Append("\r\n");
+                foreach (KeyValuePair<string, int> kv in AppLang)
+                    sb.Append("applang=").Append(kv.Key).Append('|').Append(kv.Value == Lay.RU ? "ru" : "en").Append("\r\n");
                 string tmp = FilePath + ".tmp";
                 File.WriteAllText(tmp, sb.ToString(), new UTF8Encoding(false));
                 if (File.Exists(FilePath)) File.Delete(FilePath);

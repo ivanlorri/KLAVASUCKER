@@ -15,6 +15,7 @@ namespace Klava
         static Settings settings;
         static Engine engine;
         static Hooks hooks;
+        static LayoutGuard guard;
         static MainForm form;
         static NotifyIcon tray;
         static ToolStripMenuItem trayToggle;
@@ -35,6 +36,7 @@ namespace Klava
 
             if (a0 == "--shot" && args.Length > 1) { Shot(args[1]); return 0; }
             if (a0 == "--seltest" && args.Length > 1) { SelTest(args[1]); return 0; }
+            if (a0 == "--guardtest" && args.Length > 1) { GuardTest(args[1]); return 0; }
 
             bool quiet = Array.IndexOf(args, "--quiet") >= 0;
             if (a0 == "--install")
@@ -111,7 +113,9 @@ namespace Klava
         {
             Updater.Cleanup();
             Spell sp = new Spell();
-            engine = new Engine(settings, sp, new RealHost());
+            RealHost host = new RealHost();
+            engine = new Engine(settings, sp, host);
+            guard = new LayoutGuard(settings, host);
             form = new MainForm(engine, sp);
             IntPtr dummy = form.Handle; // create handle for hotkey checks and Invoke
 
@@ -222,7 +226,7 @@ namespace Klava
             Settings s = new Settings();
             s.CountTotal = 1284; s.AddCount();
             for (int i = 0; i < 16; i++) s.AddCount();
-            s.Apps.Add("nuke17.0"); s.Apps.Add("cs2");
+            s.AppLang["nuke17.0"] = Lay.EN; s.Apps.Add("cs2"); s.AppLang["telegram"] = Lay.RU;
             s.Exceptions.Add("ns"); s.Exceptions.Add("xoai");
             Spell sp = new Spell();
             Engine e = new Engine(s, sp, new RealHost());
@@ -286,6 +290,38 @@ namespace Klava
                         log.AppendLine("text after: " + tb.Text);
                         System.IO.File.WriteAllText(outPath, log.ToString(), System.Text.Encoding.UTF8);
                         hk.Dispose(); f.Close();
+                    });
+                });
+            };
+            Application.Run(f);
+        }
+
+        // a window of this program set to "always RU": switch it to EN and see the guard bring RU back
+        static void GuardTest(string outPath)
+        {
+            Settings s = new Settings();
+            RealHost host = new RealHost();
+            Form f = new Form(); f.Text = "guardtest"; f.Size = new Size(400, 150); f.TopMost = true;
+            TextBox tb = new TextBox(); tb.Dock = DockStyle.Fill; f.Controls.Add(tb);
+            System.Text.StringBuilder log = new System.Text.StringBuilder();
+            f.Shown += (o, a) =>
+            {
+                f.Activate(); tb.Focus();
+                s.AppLang[Process.GetCurrentProcess().ProcessName.ToLowerInvariant()] = Lay.RU;
+                new LayoutGuard(s, host);
+                host.Defer(800, () =>
+                {
+                    log.AppendLine("after focus: " + (host.LangOf(f.Handle) == Lay.RU ? "RU" : "EN"));
+                    host.SwitchLayout(f.Handle, Lay.EN);
+                    host.Defer(150, () =>
+                    {
+                        log.AppendLine("right after manual EN: " + (host.LangOf(f.Handle) == Lay.RU ? "RU" : "EN"));
+                        host.Defer(1500, () =>
+                        {
+                            log.AppendLine("1.5 s later: " + (host.LangOf(f.Handle) == Lay.RU ? "RU" : "EN"));
+                            System.IO.File.WriteAllText(outPath, log.ToString(), System.Text.Encoding.UTF8);
+                            f.Close();
+                        });
                     });
                 });
             };

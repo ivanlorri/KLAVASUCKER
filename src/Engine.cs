@@ -141,7 +141,10 @@ namespace Klava
         bool IsExcluded(IntPtr fg)
         {
             string p = H.ProcessOf(fg);
-            return p != null && S.Apps.Contains(p.ToLowerInvariant());
+            if (p == null) return false;
+            p = p.ToLowerInvariant();
+            // programs with a fixed layout are not auto-corrected: the layout there is always right
+            return S.Apps.Contains(p) || S.AppLang.ContainsKey(p);
         }
 
         int Lang(IntPtr fg)

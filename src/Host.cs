@@ -148,6 +148,40 @@ namespace Klava
         public void SetClipboardText(string s) { try { Clipboard.SetDataObject(s, true, 5, 40); } catch { } }
     }
 
+    // Keeps the chosen layout in programs set to "always EN / always RU":
+    // switches on focus and switches back if the user changes it there.
+    class LayoutGuard
+    {
+        Settings S;
+        RealHost host;
+        Timer timer = new Timer();
+        IntPtr lastFg;
+        long lastPost = -10000;
+
+        public LayoutGuard(Settings s, RealHost h)
+        {
+            S = s; host = h;
+            timer.Interval = 250;
+            timer.Tick += (o, e) => Tick();
+            timer.Start();
+        }
+
+        void Tick()
+        {
+            if (S.AppLang.Count == 0) return;
+            IntPtr fg = N.GetForegroundWindow();
+            if (fg == IntPtr.Zero) return;
+            string p = host.ProcessOf(fg);
+            int want;
+            if (p == null || !S.AppLang.TryGetValue(p, out want)) { lastFg = IntPtr.Zero; return; }
+            if (host.LangOf(fg) == want) return;
+            long now = host.Now();
+            if (fg == lastFg && now - lastPost < 800) return; // give the window time to apply it
+            host.SwitchLayout(fg, want);
+            lastFg = fg; lastPost = now;
+        }
+    }
+
     class Hooks : IDisposable
     {
         Engine eng;

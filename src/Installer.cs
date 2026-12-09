@@ -10,7 +10,7 @@ namespace Klava
     static class Installer
     {
         public const string Name = "KLAVASUCKER";
-        public const string Version = "0.2.0";
+        public const string Version = "0.3.0";
         const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
         const string UninstKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\KLAVASUCKER";
 

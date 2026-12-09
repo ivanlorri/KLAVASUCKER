@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
@@ -479,7 +479,9 @@ namespace Klava
             apps.BackColor = T.Side;
             apps.Empty = "Нет. Добавь игры или программы с хоткеями";
             apps.Bounds = new Rectangle(0, T.D(48), IW, T.D(104));
-            apps.Removed += a => { S.Apps.Remove(a); Changed(); };
+            apps.Removed += a => { S.Apps.Remove(a); S.AppLang.Remove(a); Changed(); };
+            apps.TagText = a => { int md = AppMode(a); return md == 1 ? "всегда EN" : md == 2 ? "всегда RU" : "не трогать"; };
+            apps.Clicked += a => SetAppMode(a, (AppMode(a) + 1) % 3);
             tabExcl.Controls.Add(apps);
 
             wordIn = new Input();
@@ -503,7 +505,7 @@ namespace Klava
             tabExcl.Painted += g =>
             {
                 T.Txt(g, "Программы", T.F(10f), 0, T.D(2), T.Text);
-                T.Txt(g, "Здесь KLAVASUCKER не вмешивается", T.F(8.75f), 0, T.D(24), T.Sub);
+                T.Txt(g, "Не трогать или всегда один язык · клик меняет", T.F(8.75f), 0, T.D(24), T.Sub);
                 T.Txt(g, "Слова", T.F(10f), 0, T.D(168), T.Text);
                 T.Txt(g, "Не исправляются · сюда попадают отменённые", T.F(8.75f), 0, T.D(190), T.Sub);
             };
@@ -570,7 +572,7 @@ namespace Klava
                 {
                     if (p.MainWindowHandle == IntPtr.Zero || string.IsNullOrEmpty(p.MainWindowTitle)) continue;
                     string n = p.ProcessName.ToLowerInvariant();
-                    if (n == self || n == "explorer" || n == "applicationframehost" || n == "textinputhost" || S.Apps.Contains(n) || !seen.Add(n)) continue;
+                    if (n == self || n == "explorer" || n == "applicationframehost" || n == "textinputhost" || S.Apps.Contains(n) || S.AppLang.ContainsKey(n) || !seen.Add(n)) continue;
                     string t = p.MainWindowTitle;
                     if (t.Length > 38) t = t.Substring(0, 37) + "…";
                     list.Add(new KeyValuePair<string, string>(n, t));
@@ -581,10 +583,39 @@ namespace Klava
             foreach (KeyValuePair<string, string> kv in list)
             {
                 string name = kv.Key;
-                m.Items.Add(Menus.Item(name + "   —   " + kv.Value, (s, e) => { S.Apps.Add(name); Changed(); }));
+                ToolStripMenuItem it = Menus.Item(name + "   —   " + kv.Value, null);
+                it.DropDown.Renderer = m.Renderer;
+                it.DropDown.BackColor = T.Side;
+                it.DropDownItems.Add(Menus.Item("Всегда EN", (s, e) => SetAppMode(name, 1)));
+                it.DropDownItems.Add(Menus.Item("Всегда RU", (s, e) => SetAppMode(name, 2)));
+                it.DropDownItems.Add(Menus.Item("Не трогать", (s, e) => SetAppMode(name, 0)));
+                m.Items.Add(it);
             }
             if (list.Count == 0) { ToolStripMenuItem none = Menus.Item("Нет открытых программ", null); none.Enabled = false; m.Items.Add(none); }
             m.Show(addApp, new Point(addApp.Width, addApp.Height + T.D(4)), ToolStripDropDownDirection.BelowLeft);
+        }
+
+        // 0 = don't touch (excluded), 1 = always EN, 2 = always RU
+        int AppMode(string name)
+        {
+            int l;
+            if (S.AppLang.TryGetValue(name, out l)) return l == Lay.RU ? 2 : 1;
+            return 0;
+        }
+
+        void SetAppMode(string name, int mode)
+        {
+            S.Apps.Remove(name); S.AppLang.Remove(name);
+            if (mode == 0) S.Apps.Add(name);
+            else S.AppLang[name] = mode == 2 ? Lay.RU : Lay.EN;
+            Changed();
+        }
+
+        IEnumerable<string> AllApps()
+        {
+            SortedSet<string> all = new SortedSet<string>(S.Apps);
+            foreach (string k in S.AppLang.Keys) all.Add(k);
+            return all;
         }
 
         // ---------------- refresh ----------------
@@ -593,7 +624,7 @@ namespace Klava
         {
             if (mainBtn != null) mainBtn.Text = S.Enabled ? "Поставить на паузу" : "Включить";
             if (tabMain != null && tabMain.Controls.Count > 0) ((Row)tabMain.Controls[0]).Tg.Checked = S.Enabled;
-            if (apps != null) apps.SetItems(S.Apps);
+            if (apps != null) apps.SetItems(AllApps());
             if (words != null) words.SetItems(S.Exceptions);
             if (myWords != null) myWords.SetItems(S.MyWords);
             if (side != null) side.Invalidate();

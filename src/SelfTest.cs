@@ -119,6 +119,8 @@ namespace Klava
             Case(sp, "exception word", EN, "ghbdtn ", EN, "ghbdtn ", s => s.Exceptions.Add("ghbdtn"));
             Case(sp, "dot after russian word", RU, "слово  дальше ", RU, "слово. Дальше ", null);
             Case(sp, "unknown word stays", EN, "cksi ", EN, "cksi ", null);
+            Case(sp, "fixed-layout app is not corrected", EN, "ghbdtn ", EN, "ghbdtn ", s => s.AppLang["notepad"] = EN);
+            Case(sp, "excluded app is not corrected", EN, "ghbdtn ", EN, "ghbdtn ", s => s.Apps.Add("notepad"));
             Case(sp, "my words: cksi -> слыш", EN, "cksi ", EN, "слыш ", s => s.MyWords.Add("слыш"));
             Settings learn = null;
             Case(sp, "pause teaches a word", EN, "cksi#", EN, "слыш", s => learn = s);

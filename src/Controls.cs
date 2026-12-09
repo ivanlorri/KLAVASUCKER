@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -311,6 +311,8 @@ namespace Klava
         public List<string> Items = new List<string>();
         public string Empty = "Пусто";
         public event Action<string> Removed;
+        public event Action<string> Clicked;   // click on the row itself (not the cross)
+        public Func<string, string> TagText;      // optional label on the right of a row
         int hot = -1, scroll;
         int RowH { get { return T.D(30); } }
         public ItemList() { }
@@ -320,7 +322,7 @@ namespace Klava
             int h = (e.Y - T.D(4)) / RowH + scroll;
             if (h < 0 || h >= Items.Count) h = -1;
             if (h != hot) { hot = h; Invalidate(); }
-            Cursor = h >= 0 && e.X > Width - T.D(36) ? Cursors.Hand : Cursors.Default;
+            Cursor = h >= 0 && (e.X > Width - T.D(36) || Clicked != null) ? Cursors.Hand : Cursors.Default;
             base.OnMouseMove(e);
         }
         protected override void OnMouseLeave(EventArgs e) { hot = -1; base.OnMouseLeave(e); }
@@ -341,6 +343,7 @@ namespace Klava
                 Invalidate();
                 if (Removed != null) Removed(it);
             }
+            else if (hot >= 0 && hot < Items.Count && Clicked != null) Clicked(Items[hot]);
             base.OnMouseClick(e);
         }
         protected override void OnPaint(PaintEventArgs e)
@@ -359,7 +362,18 @@ namespace Klava
             {
                 Rectangle r = new Rectangle(T.D(4), y, Width - T.D(8), RowH);
                 if (i == hot) T.Fill(g, r, T.D(6), T.FieldHi);
-                T.Txt(g, Items[i], T.F(9.5f), new Rectangle(r.X + T.D(10), r.Y, r.Width - T.D(44), r.Height), T.Text,
+                int tagW = 0;
+                if (TagText != null)
+                {
+                    string tg = TagText(Items[i]);
+                    bool on = tg.StartsWith("всегда");
+                    tagW = T.Measure(tg, T.F(8.25f)).Width + T.D(16);
+                    Rectangle tr = new Rectangle(r.Right - T.D(36) - tagW, r.Y + T.D(5), tagW, r.Height - T.D(10));
+                    T.Box(g, tr, T.D(5), on ? T.Sel : T.Bg, on ? T.Accent : T.Line2);
+                    T.Txt(g, tg, T.F(8.25f), tr, on ? T.AccentHi : T.Sub, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+                    tagW += T.D(8);
+                }
+                T.Txt(g, Items[i], T.F(9.5f), new Rectangle(r.X + T.D(10), r.Y, r.Width - T.D(44) - tagW, r.Height), T.Text,
                     TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
                 if (i == hot)
                     T.Txt(g, "✕", T.F(9f), new Rectangle(r.Right - T.D(30), r.Y, T.D(24), r.Height), T.Sub,
