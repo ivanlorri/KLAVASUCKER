@@ -30,12 +30,14 @@ $hash = (Get-FileHash "$root\KLAVASUCKER.exe" -Algorithm SHA256).Hash.ToLower()
 $sha = "$root\build\KLAVASUCKER.exe.sha256"
 [IO.File]::WriteAllText($sha, "$hash  KLAVASUCKER.exe`n")
 
-# 4. git + GitHub release
-git add -A
+# 4. git + GitHub release (git writes warnings to stderr; PowerShell 5 must not treat them as errors)
+$ErrorActionPreference = 'Continue'
+function Run([string]$what) { if ($LASTEXITCODE) { throw "$what failed" } }
+git add -A 2>$null
 git diff --cached --quiet
-if ($LASTEXITCODE) { git commit -m "Release v$Version" }
-git tag "v$Version"
-git push origin HEAD --tags
+if ($LASTEXITCODE) { git commit -q -m "Release v$Version" 2>$null; Run "git commit" }
+git tag "v$Version"; Run "git tag"
+git push -q origin HEAD --tags 2>$null; Run "git push"
 if (-not $Notes) { $Notes = "KLAVASUCKER $Version" }
-gh release create "v$Version" "$root\KLAVASUCKER.exe" $sha --title "KLAVASUCKER $Version" --notes $Notes
+gh release create "v$Version" "$root\KLAVASUCKER.exe" $sha --title "KLAVASUCKER $Version" --notes $Notes; Run "gh release"
 Write-Host "Released v$Version"
