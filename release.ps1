@@ -32,7 +32,8 @@ $sha = "$root\build\KLAVASUCKER.exe.sha256"
 
 # 4. git + GitHub release
 git add -A
-git commit -m "Release v$Version"
+git diff --cached --quiet
+if ($LASTEXITCODE) { git commit -m "Release v$Version" }
 git tag "v$Version"
 git push origin HEAD --tags
 if (-not $Notes) { $Notes = "KLAVASUCKER $Version" }
