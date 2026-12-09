@@ -1,0 +1,4 @@
+build/
+*.exe
+*.new.exe
+*.old.exe
